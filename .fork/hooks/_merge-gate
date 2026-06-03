@@ -1,0 +1,36 @@
+#!/usr/bin/env bash
+# .fork/hooks/_merge-gate — shared logic for the pre-commit and pre-merge-commit
+# hooks (see Fork Maintenance in your CLAUDE.md/AGENTS.md). NOT a git hook itself;
+# the two real hooks exec this with their context name as $1:
+#
+#   _merge-gate pre-commit        gate ONLY when a merge is paused (MERGE_HEAD on
+#                                 disk) — i.e. the documented
+#                                 `git merge --no-ff --no-commit` → resolve → commit
+#                                 path, or a conflicted merge finished by hand.
+#   _merge-gate pre-merge-commit  always gate — git invokes pre-merge-commit ONLY
+#                                 to finalize a CLEAN auto-merge, and at that point
+#                                 MERGE_HEAD is not yet written to disk, so we must
+#                                 NOT guard on it (that was the bug this avoids).
+#
+# It runs verify.sh --registry — the merge=ours backstop plus every entry's Verify,
+# with NO build/install — because that is what is most likely to be silently wrong
+# after a merge. The full build is left to you (it can be red mid-merge for reasons
+# unrelated to your fork). Escape: git commit/merge --no-verify, or FORK_SKIP_VERIFY=1.
+# Never uses `set -e`: a hook must not crash a commit on an unexpected error.
+[ -n "${FORK_SKIP_VERIFY:-}" ] && exit 0
+ctx="${1:-pre-commit}"
+root="$(git rev-parse --show-toplevel 2>/dev/null)" || exit 0
+cd "$root" || exit 0
+# pre-commit fires on every commit — only gate one that finalizes a paused merge.
+# pre-merge-commit is merge-only by definition, so it skips this guard.
+if [ "$ctx" = pre-commit ]; then
+  git rev-parse --quiet --verify MERGE_HEAD >/dev/null 2>&1 || exit 0
+fi
+[ -x .fork/verify.sh ] || exit 0
+if ! .fork/verify.sh --registry; then
+  printf '\n  fork-flow: merge gate FAILED — a customization may not have survived this merge.\n' >&2
+  printf '            fix it, then commit again — or bypass with --no-verify\n' >&2
+  printf '            (one-off:  FORK_SKIP_VERIFY=1 git commit / git merge …)\n\n' >&2
+  exit 1
+fi
+exit 0

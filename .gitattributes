@@ -1,0 +1,32 @@
+# merge=ours overrides — LAST RESORT (see your fork memory CLAUDE.md/AGENTS.md, Fork Maintenance).
+#
+# A path listed here keeps YOUR version on every upstream merge and silently
+# hides upstream's changes. Use it only for whole files you intentionally own
+# (branding, generated config). Audit every listed path on each merge, and
+# never use it for one-line edits inside active upstream files — let those
+# conflict so rerere can learn the fix.
+#
+# Requires:  git config merge.ours.driver true   (set during setup)
+# Backstops: ./.fork/brief.sh flags changed merge=ours paths over the range;
+#            ./.fork/verify.sh fails if a listed path matches no tracked file.
+# Globs work (e.g. "*.svg", "assets/**") — both backstops read paths through git.
+#
+# Uncomment and adapt when you actually need one:
+# src/branding/logo.svg     merge=ours
+# src/config/branding.ts    merge=ours
+
+# --- Optional: syntax-aware merge via mergiraf (https://mergiraf.org) ---------
+# A conservative AST merge driver that clears NOISE conflicts (reordered methods,
+# import churn, formatting) and FALLS BACK to conflict markers when unsure, so it
+# does not silently mis-merge. Install: cargo install mergiraf (or your package
+# manager). Enable the driver once per clone (see "Setup once per clone" in that file),
+# then route the source types your fork edits through it. Generate the full
+# supported list with:  mergiraf languages --gitattributes
+# Do NOT route lockfiles or generated files through it — regenerate those instead.
+# *.rs    merge=mergiraf
+# *.ts    merge=mergiraf
+# *.tsx   merge=mergiraf
+# *.js    merge=mergiraf
+# *.py    merge=mergiraf
+# *.go    merge=mergiraf
+# *.java  merge=mergiraf
